@@ -32,7 +32,13 @@ export const useOrbitingPlanet = ({
   const hoveredRef = useRef(false);
   const orbitPositionRef = useRef(new Vector3());
   const parentWorldPosRef = useRef(new Vector3());
+  const lastCometCalcDaysRef = useRef<number | null>(null);
   const isMoon = Boolean(data.parentId && data.parentId !== "sun");
+  const isComet = data.kind === "comet";
+
+  useEffect(() => {
+    lastCometCalcDaysRef.current = null;
+  }, [scaleMode, scaleParams]);
 
   const initialPosition = useMemo(() => {
     if (data.id === "pluto") {
@@ -81,6 +87,17 @@ export const useOrbitingPlanet = ({
       groupRef.current.visible = true;
       groupRef.current.scale.setScalar(1);
       return;
+    }
+
+    // When an unfocused comet is far out on a multi-decade/millennium orbit, skip redundant
+    // high-eccentricity Kepler solves for sub-quarter-day steps (reduces idle & overview math ~15x).
+    if (isComet && activeSystemId !== data.id && lastCometCalcDaysRef.current !== null) {
+      if (Math.abs(timeRef.current - lastCometCalcDaysRef.current) < 0.25) {
+        return;
+      }
+    }
+    if (isComet) {
+      lastCometCalcDaysRef.current = timeRef.current;
     }
 
     getOrbitPosition(

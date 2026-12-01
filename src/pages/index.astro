@@ -71,12 +71,6 @@ const featuredProjects: Project[] = [
     externalUrl: "https://www.curseforge.com/minecraft/mc-mods/solenoid",
   },
 ];
-
-// Stats with consistent styling
-const stats = [
-  { label: "Years Coding", value: "6", icon: "clock" },
-  { label: "Projects Built", value: "50+", icon: "code" }
-];
 ---
 
 <BaseLayout
@@ -115,25 +109,31 @@ const stats = [
             <CosmicQuote client:load />
           </div>
           
-          <!-- Optimized Stats -->
-          <div class="flex flex-wrap justify-center md:justify-start gap-6 mb-8">
-            {stats.map((stat) => (
-              <div class="hero-stat">
-                {stat.icon === 'clock' ? (
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="hero-stat__icon">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                  </svg>
-                ) : (
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="hero-stat__icon">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 6.75 22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3-4.5 16.5" />
-                  </svg>
-                )}
-                <div>
-                  <div class="hero-stat__value">{stat.value}</div>
-                  <div class="hero-stat__label">{stat.label}</div>
-                </div>
-              </div>
-            ))}
+          <!-- Primary Hero Action -->
+          <div class="flex flex-wrap justify-center md:justify-start mb-8">
+            <a
+              href="#projects"
+              data-scroll-projects
+              class="hero-projects-btn group"
+            >
+              <span>View Projects</span>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                class="hero-projects-btn__icon"
+              >
+                <path d="M12 5v14"></path>
+                <path d="m19 12-7 7-7-7"></path>
+              </svg>
+            </a>
           </div>
         </div>
         
@@ -156,49 +156,86 @@ const stats = [
   </section>
 </BaseLayout>
 
+<script>
+  const bindProjectsScroll = () => {
+    const trigger = document.querySelector<HTMLAnchorElement>("[data-scroll-projects]");
+    if (!trigger || trigger.dataset.bound === "true") return;
+    trigger.dataset.bound = "true";
+
+    trigger.addEventListener("click", (event) => {
+      const target = document.getElementById("projects");
+      if (!target) return;
+      event.preventDefault();
+      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - 72);
+      window.scrollTo({
+        top,
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+      });
+    });
+  };
+
+  bindProjectsScroll();
+  document.addEventListener("astro:page-load", bindProjectsScroll);
+</script>
+
 <style>
-  .hero-stat {
-    display: flex;
+  .hero-projects-btn {
+    display: inline-flex;
     align-items: center;
-    gap: 0.75rem;
-    padding: 0.9rem 1rem;
-    border-radius: 16px;
-    min-width: 140px;
-    background: rgba(12, 16, 26, 0.55);
-    border: 1px solid rgba(180, 194, 214, 0.12);
-    box-shadow: 0 12px 22px rgba(2, 4, 10, 0.35);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-    transition: transform 240ms ease, box-shadow 240ms ease, border-color 240ms ease, background 240ms ease;
+    gap: 0.6rem;
+    padding: 0.8rem 1.45rem;
+    border-radius: 14px;
+    font-size: 0.925rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: rgba(244, 247, 255, 0.94);
+    background: rgba(12, 16, 28, 0.68);
+    border: 1px solid rgba(180, 194, 214, 0.16);
+    box-shadow:
+      0 14px 30px -14px rgba(2, 4, 12, 0.7),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    transition:
+      transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+      border-color 220ms ease,
+      background 220ms ease,
+      box-shadow 220ms ease,
+      color 220ms ease;
   }
 
-  .hero-stat__icon {
-    width: 1.5rem;
-    height: 1.5rem;
-    color: rgba(167, 179, 198, 0.7);
+  .hero-projects-btn__icon {
+    color: #5e9fff;
+    transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
-  .hero-stat__value {
-    font-size: 1.5rem;
-    font-weight: 700;
-    color: rgba(238, 244, 255, 0.88);
-    line-height: 1.1;
-  }
-
-  .hero-stat__label {
-    font-size: 0.85rem;
-    color: rgba(198, 206, 222, 0.6);
-  }
-
-  .hero-stat:hover {
+  .hero-projects-btn:hover {
     transform: translateY(-2px);
-    background: rgba(16, 20, 32, 0.6);
-    border-color: rgba(180, 194, 214, 0.2);
-    box-shadow: 0 16px 26px rgba(2, 4, 10, 0.45);
+    color: #ffffff;
+    background: rgba(18, 24, 42, 0.8);
+    border-color: rgba(94, 159, 255, 0.45);
+    box-shadow:
+      0 16px 34px -12px rgba(94, 159, 255, 0.32),
+      inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
+
+  .hero-projects-btn:hover .hero-projects-btn__icon {
+    transform: translateY(2.5px);
+  }
+
+  .hero-projects-btn:active {
+    transform: translateY(0);
+  }
+
+  .hero-projects-btn:focus-visible {
+    outline: 2px solid rgba(94, 159, 255, 0.75);
+    outline-offset: 3px;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .hero-stat {
+    .hero-projects-btn,
+    .hero-projects-btn__icon {
       transition-duration: 0.01ms !important;
     }
   }

@@ -88,7 +88,7 @@ function PlanetariumScene({
   onSimDateChange,
   useMilkyWayBackground = false
 }: PlanetariumSceneProps) {
-  const { gl } = useThree();
+  const { gl, camera, scene } = useThree();
   const startEpochDays = useMemo(() => nowEpochDays(), []);
   const { timeRef } = useSimulationTime(orbitSpeed, startEpochDays);
   const simDateAccumRef = useRef(0);
@@ -174,15 +174,53 @@ function PlanetariumScene({
     ]);
 
     const cancelPreload = runTwoStageTexturePreload(primaryAssets, secondaryAssets, {
-      settleDelayMs: 200,
-      stepDelayMs: 150
+      settleDelayMs: 900,
+      stepDelayMs: 180
     });
 
+    // Staggered off-frustum shader pre-warm for outer planets (Saturn/Uranus/Neptune rings &
+    // rims, Pluto/Charon) 1 body per frame right after load so zooming out fast into overview
+    // never stalls on first-time frustum entry GLSL compilation.
+    const outerWarmupIds: BodyId[] = ["jupiter", "saturn", "uranus", "neptune", "pluto"];
+    let warmupCancelled = false;
+    let warmupIdx = 0;
+    let warmupRafId = 0;
+    const warmupStep = () => {
+      if (warmupCancelled || warmupIdx >= outerWarmupIds.length) return;
+      const bodyObj = planetRefs.current[outerWarmupIds[warmupIdx]];
+      warmupIdx += 1;
+      if (bodyObj) {
+        const task =
+          typeof gl.compileAsync === "function"
+            ? gl.compileAsync(bodyObj, camera, scene)
+            : Promise.resolve().then(() => {
+                gl.compile(bodyObj, camera, scene);
+              });
+        void task
+          .catch(() => undefined)
+          .then(() => {
+            if (!warmupCancelled && warmupIdx < outerWarmupIds.length) {
+              warmupRafId = requestAnimationFrame(warmupStep);
+            }
+          });
+      } else if (warmupIdx < outerWarmupIds.length) {
+        warmupRafId = requestAnimationFrame(warmupStep);
+      }
+    };
+    const warmupTimer = window.setTimeout(() => {
+      if (!warmupCancelled) {
+        warmupRafId = requestAnimationFrame(warmupStep);
+      }
+    }, 120);
+
     return () => {
+      warmupCancelled = true;
+      window.clearTimeout(warmupTimer);
+      cancelAnimationFrame(warmupRafId);
       cancelPreload();
       registerTextureRenderer(null);
     };
-  }, [gl]);
+  }, [gl, camera, scene]);
 
   useEffect(() => {
     perfSampleRef.current = { elapsed: 0, frames: 0, logged: false };

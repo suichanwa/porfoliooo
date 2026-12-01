@@ -1,6 +1,7 @@
 import { Globe, RotateCcw, X } from "lucide-react";
 import { PLANETS } from "../../data/planets";
 import type { BodyData, BodyId } from "../../data/types";
+import { preloadCometDetailedVisuals } from "../../bodies/CometMesh";
 
 interface CelestialDrawerProps {
   selectedId: BodyId | null;
@@ -64,6 +65,11 @@ export default function CelestialDrawer({
               key={planet.id}
               type="button"
               onClick={() => onSelectBody(planet.id)}
+              onMouseEnter={() => {
+                if (planet.kind === "comet") {
+                  void preloadCometDetailedVisuals();
+                }
+              }}
               className={`flex min-h-[34px] flex-shrink-0 items-center gap-2 rounded-xl px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] transition-all duration-200 active:scale-95 ${focusRing} ${
                 isSelected
                   ? "bg-primary-accent/25 border border-primary-accent/70 text-white shadow-[0_0_12px_rgba(99,102,241,0.45)]"

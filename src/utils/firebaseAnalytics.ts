@@ -15,10 +15,49 @@ type PageSection =
 
 type NavigationSurface = "desktop_main" | "desktop_more" | "mobile";
 
-let lastTrackedPageViewKey: string | null = null;
+const PROD_ANALYTICS_HOSTNAME = "porfoliooo.web.app";
+const IGNORE_ANALYTICS_STORAGE_KEY = "ignore_analytics";
+const GA_MEASUREMENT_ID = "G-QSTD7G1DWC";
 
+let analyticsInstance: import("firebase/analytics").Analytics | null = null;
 let analyticsPromise: Promise<import("firebase/analytics").Analytics | null> | null =
   null;
+
+const setGaGlobalDisable = (disabled: boolean) => {
+  if (typeof window === "undefined") return;
+  (window as unknown as Record<string, unknown>)[`ga-disable-${GA_MEASUREMENT_ID}`] =
+    disabled;
+};
+
+/**
+ * Reads optional ?dev_ignore=1 / ?dev_ignore=0 query toggle and returns whether
+ * analytics should be suppressed for this browser (dev builds, non-prod hosts,
+ * or persistent localStorage opt-out).
+ */
+const shouldIgnoreAnalytics = (): boolean => {
+  if (typeof window === "undefined") {
+    return true;
+  }
+
+  let isIgnored = false;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const devIgnoreParam = params.get("dev_ignore");
+    if (devIgnoreParam === "1") {
+      window.localStorage.setItem(IGNORE_ANALYTICS_STORAGE_KEY, "1");
+    } else if (devIgnoreParam === "0") {
+      window.localStorage.removeItem(IGNORE_ANALYTICS_STORAGE_KEY);
+    }
+    isIgnored = window.localStorage.getItem(IGNORE_ANALYTICS_STORAGE_KEY) === "1";
+  } catch {
+    // Ignore storage access errors in strict private browsing modes
+  }
+
+  const isProdHost = window.location.hostname === PROD_ANALYTICS_HOSTNAME;
+  const blocked = !import.meta.env.PROD || !isProdHost || isIgnored;
+  setGaGlobalDisable(blocked);
+  return blocked;
+};
 
 const cleanEventParams = (eventParams?: AnalyticsEventParams) => {
   if (!eventParams) {
@@ -73,42 +112,21 @@ const getPageContext = () => {
   };
 };
 
-function handleDevIgnoreParam() {
-  if (typeof window === "undefined") {
-    return;
-  }
-  try {
-    const params = new URLSearchParams(window.location.search);
-    const devIgnore = params.get("dev_ignore");
-    if (devIgnore === "1") {
-      localStorage.setItem("ignore_analytics", "1");
-    } else if (devIgnore === "0") {
-      localStorage.removeItem("ignore_analytics");
-    }
-  } catch {
-    // Ignore storage/URL exceptions in restricted environments
-  }
-}
-
 export async function initializeFirebaseAnalytics() {
-  if (typeof window === "undefined") {
-    return null;
-  }
-
-  handleDevIgnoreParam();
-
-  let isIgnored = false;
-  try {
-    isIgnored = localStorage.getItem("ignore_analytics") === "1";
-  } catch {
-    isIgnored = false;
-  }
-
-  if (
-    !import.meta.env.PROD ||
-    window.location.hostname !== "porfoliooo.web.app" ||
-    isIgnored
-  ) {
+  if (shouldIgnoreAnalytics()) {
+    // If GA4 was initialized earlier in the same tab before ?dev_ignore=1 was visited,
+    // immediately turn off collection and clear the cached instance.
+    if (analyticsInstance) {
+      const existing = analyticsInstance;
+      analyticsInstance = null;
+      analyticsPromise = null;
+      try {
+        const { setAnalyticsCollectionEnabled } = await import("firebase/analytics");
+        setAnalyticsCollectionEnabled(existing, false);
+      } catch {
+        // Ignore cleanup errors if analytics module fails to load
+      }
+    }
     return null;
   }
 
@@ -121,11 +139,12 @@ export async function initializeFirebaseAnalytics() {
         ]);
         const supported = await analyticsModule.isSupported().catch(() => false);
 
-        if (!supported) {
+        if (!supported || shouldIgnoreAnalytics()) {
           return null;
         }
 
-        return analyticsModule.getAnalytics(app);
+        analyticsInstance = analyticsModule.getAnalytics(app);
+        return analyticsInstance;
       } catch {
         return null;
       }
@@ -139,6 +158,10 @@ export async function trackAnalyticsEvent(
   eventName: string,
   eventParams?: AnalyticsEventParams,
 ) {
+  if (shouldIgnoreAnalytics()) {
+    return false;
+  }
+
   const analytics = await initializeFirebaseAnalytics();
 
   if (!analytics) {
@@ -152,18 +175,6 @@ export async function trackAnalyticsEvent(
   } catch {
     return false;
   }
-}
-
-export async function trackSitePageViewed() {
-  const context = getPageContext();
-  const pageViewKey = `${context.page_path ?? ""}|${context.page_title ?? ""}`;
-
-  if (pageViewKey === lastTrackedPageViewKey) {
-    return false;
-  }
-
-  lastTrackedPageViewKey = pageViewKey;
-  return trackAnalyticsEvent("site_page_view", context);
 }
 
 export async function trackNavigationClicked(details: {

@@ -1,543 +1,202 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import TypeWriter from "../components/TypeWriter.tsx";
 import { getLetters, type Letter } from "../utils/firebaseConfig";
-import Scroll from "../components/Scroll.astro";
 
 const formatLetterDate = (date: Letter["date"]) => {
-  if (typeof date === "string") {
-    return date;
-  }
+  let parsed: Date | null = null;
 
   if (date instanceof Date) {
-    return date.toLocaleDateString();
+    parsed = date;
+  } else if (date && typeof date === "object" && "toDate" in date) {
+    parsed = date.toDate();
+  } else if (typeof date === "string") {
+    const candidate = new Date(date);
+    if (!Number.isNaN(candidate.getTime())) {
+      parsed = candidate;
+    } else {
+      return date;
+    }
   }
 
-  if (date && typeof date === "object" && "toDate" in date) {
-    return date.toDate().toLocaleDateString();
+  if (!parsed || Number.isNaN(parsed.getTime())) {
+    return "Undated";
   }
 
-  return "Unknown date";
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(parsed);
 };
 
-// Fetch letters from Firebase
 let visitorLetters: Letter[] = [];
-let isLoading = true;
 let errorMessage = "";
 
 try {
   visitorLetters = await getLetters();
-  isLoading = false;
 } catch (error) {
   console.error("Error fetching letters:", error);
-  errorMessage = "There was an error fetching messages. Please try again later.";
-  isLoading = false;
+  errorMessage = "Could not load visitor letters right now. Please try again in a moment.";
 }
 
+const letterCount = visitorLetters.length;
 ---
 
 <BaseLayout
   title="Letters · Augustin Negura"
   description="Public letters and guestbook notes from visitors."
 >
-  <Scroll />
+  <section class="relative mx-auto max-w-5xl px-4 pt-10 pb-24 md:pt-14 md:pb-28">
+    <!-- Minimal editorial header matching /write-letter -->
+    <header class="mb-10 text-center">
+      <h1 class="text-3xl sm:text-4xl md:text-[2.6rem] font-semibold tracking-tight text-[#f8f9ff]">
+        Visitor{" "}
+        <span class="bg-gradient-to-r from-[#5e9fff] to-[#c792ea] bg-clip-text text-transparent">
+          letters
+        </span>
+      </h1>
 
-  <section class="letters-page py-12 md:py-16">
-    <div class="letters-glow letters-glow-one"></div>
-    <div class="letters-glow letters-glow-two"></div>
+      <p class="mx-auto mt-3 max-w-lg text-sm sm:text-[15px] leading-relaxed text-slate-300/75">
+        Notes left by people passing through this little corner of the internet.
+      </p>
 
-    <div class="max-w-4xl mx-auto px-4">
-      <div data-scroll data-scroll-duration="0.24s" data-scroll-offset="12" class="opacity-0">
-        <div class="letters-hero p-6 md:p-8 rounded-3xl shadow-xl">
-          <h1 class="text-4xl md:text-5xl font-bold text-center mb-5 min-h-[3.5rem]">
-            <TypeWriter
-              client:load
-              text="Letters from Visitors"
-              speed={100}
-              delay={300}
-            />
-          </h1>
-
-          <div class="w-24 h-1 bg-primary-accent mx-auto mb-6 rounded-full"></div>
-
-          <p class="letters-intro text-center max-w-2xl mx-auto leading-relaxed">
-            Notes from people passing through this little corner of the internet. Every message makes this space feel more alive.
-          </p>
-
-          <div class="mt-8 flex flex-col items-center justify-center relative write-letter-container">
-            <!-- Pulsing cosmic ambient glow aura -->
-            <div class="write-letter-aura" aria-hidden="true"></div>
-
-            <a href="/write-letter" class="write-letter-btn group">
-              <!-- Animated shimmering light ray -->
-              <span class="write-letter-shimmer" aria-hidden="true"></span>
-
-              <!-- Feather Quill Pen Icon -->
-              <span class="write-letter-icon write-letter-icon-feather">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2.2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  class="transform group-hover:-rotate-12 transition-transform duration-300"
-                >
-                  <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"></path>
-                  <line x1="16" y1="8" x2="2" y2="22"></line>
-                  <line x1="17.5" y1="15" x2="9" y2="15"></line>
-                </svg>
-              </span>
-
-              <span class="write-letter-text">Write a Letter</span>
-
-              <!-- Arrow / Sparkle on right -->
-              <span class="write-letter-icon write-letter-icon-arrow">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2.5"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  class="transform group-hover:translate-x-1 transition-transform duration-300"
-                >
-                  <line x1="5" y1="12" x2="19" y2="12"></line>
-                  <polyline points="12 5 19 12 12 19"></polyline>
-                </svg>
-              </span>
-            </a>
-
-            <!-- Supporting microcopy / invitation -->
-            <div class="write-letter-microcopy mt-3.5 flex items-center justify-center gap-2 text-xs text-slate-300/85">
-              <span class="w-1.5 h-1.5 rounded-full bg-primary-accent animate-pulse shadow-[0_0_8px_currentColor]"></span>
-              <span>Leave a digital letter in a bottle &bull; Anonymous or signed</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {isLoading && (
-        <div data-scroll data-scroll-duration="0.2s" data-scroll-offset="10" class="opacity-0 flex flex-col items-center justify-center py-14 text-center">
-          <div class="loading loading-dots loading-lg text-primary-accent"></div>
-          <p class="mt-3 text-sm text-base-content/85">Fetching letters...</p>
-        </div>
-      )}
-
-      {errorMessage && (
-        <div data-scroll data-scroll-duration="0.2s" data-scroll-offset="10" class="opacity-0 mt-8 text-center p-8 bg-error/10 rounded-2xl border border-error/20">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 mx-auto mb-4 text-error" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-          </svg>
-          <p class="text-lg font-medium text-error">{errorMessage}</p>
-          <button
-            class="mt-4 btn btn-error btn-outline"
-            onclick="window.location.reload();"
+      <div class="mt-6 flex flex-wrap items-center justify-center gap-3.5">
+        <a
+          href="/write-letter"
+          class="group inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-gradient-to-r from-[#4f8ff7] via-[#6d82f5] to-[#9b7ce8] px-5 py-2.5 text-sm font-semibold tracking-wide text-white shadow-[0_10px_28px_-8px_rgba(94,159,255,0.55),inset_0_1px_0_rgba(255,255,255,0.28)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_14px_34px_-6px_rgba(94,159,255,0.72)] active:translate-y-0"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            class="transition-transform duration-200 group-hover:-rotate-12"
           >
-            Try Again
-          </button>
-        </div>
-      )}
+            <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"></path>
+            <line x1="16" y1="8" x2="2" y2="22"></line>
+            <line x1="17.5" y1="15" x2="9" y2="15"></line>
+          </svg>
+          <span>Write a Letter</span>
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            class="transition-transform duration-200 group-hover:translate-x-0.5"
+          >
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </a>
 
-      {!isLoading && !errorMessage && (
-        <div class="mt-8 space-y-5 md:space-y-6">
-          {visitorLetters.map((letter, i) => (
-            <article
-              data-scroll
-              data-scroll-delay={i * 0.04}
-              data-scroll-duration="0.24s"
-              data-scroll-offset="12"
-              class="letter-shell opacity-0"
-            >
-              <div class="letter-card p-5 md:p-6 rounded-2xl">
-                <div class="flex items-start justify-between gap-4 mb-4">
-                  <div class="flex items-center gap-3 min-w-0">
-                    <div class="h-10 w-10 rounded-full bg-secondary-accent/20 text-secondary-accent flex items-center justify-center text-sm font-semibold shrink-0">
-                      {(letter.name || "A").trim().charAt(0).toUpperCase()}
-                    </div>
-                    <div class="min-w-0">
-                      <h2 class="text-lg md:text-xl font-semibold text-primary-accent truncate letter-name">
-                        {letter.name || "Anonymous"}
-                      </h2>
-                      <p class="text-xs md:text-sm text-base-content/90 visitor-meta">Visitor Message</p>
-                    </div>
-                  </div>
-                  <span class="letter-date text-xs md:text-sm whitespace-nowrap">
-                    {formatLetterDate(letter.date)}
+        {!errorMessage && letterCount > 0 && (
+          <span class="rounded-xl border border-white/[0.08] bg-[rgba(12,16,26,0.6)] px-3.5 py-2.5 text-xs font-medium text-slate-400 tabular-nums backdrop-blur-md">
+            {letterCount} {letterCount === 1 ? "note" : "notes"}
+          </span>
+        )}
+      </div>
+    </header>
+
+    <!-- Error state -->
+    {errorMessage && (
+      <div
+        role="alert"
+        class="mx-auto max-w-lg rounded-3xl border border-rose-400/25 bg-[rgba(24,12,20,0.72)] p-8 text-center shadow-[0_24px_60px_-24px_rgba(2,4,12,0.85)] backdrop-blur-xl"
+      >
+        <p class="text-sm text-rose-200">{errorMessage}</p>
+        <button
+          type="button"
+          onclick="window.location.reload();"
+          class="mt-5 inline-flex items-center gap-2 rounded-xl border border-rose-400/35 bg-rose-500/15 px-4 py-2 text-xs font-semibold text-rose-200 transition hover:border-rose-400/60 hover:bg-rose-500/25 cursor-pointer"
+        >
+          Try Again
+        </button>
+      </div>
+    )}
+
+    <!-- Empty state -->
+    {!errorMessage && letterCount === 0 && (
+      <div class="mx-auto max-w-lg rounded-3xl border border-white/[0.09] bg-[rgba(10,14,26,0.72)] p-10 text-center shadow-[0_24px_60px_-24px_rgba(2,4,12,0.85)] backdrop-blur-xl">
+        <p class="text-base font-medium text-slate-200">No letters yet</p>
+        <p class="mt-2 text-sm text-slate-400">
+          Be the first to leave a note on the wall.
+        </p>
+        <a
+          href="/write-letter"
+          class="mt-6 inline-flex items-center gap-2 rounded-xl border border-white/20 bg-gradient-to-r from-[#4f8ff7] via-[#6d82f5] to-[#9b7ce8] px-5 py-2.5 text-sm font-semibold text-white transition hover:-translate-y-0.5"
+        >
+          Send the first one
+        </a>
+      </div>
+    )}
+
+    <!-- Responsive 2-column postcard masonry -->
+    {!errorMessage && letterCount > 0 && (
+      <div class="columns-1 md:columns-2 gap-4 sm:gap-5">
+        {visitorLetters.map((letter) => {
+          const displayName = letter.name?.trim() || "Anonymous";
+          const isAnonymous = !letter.name?.trim();
+          const initial = displayName.charAt(0).toUpperCase();
+          const formattedDate = formatLetterDate(letter.date);
+
+          return (
+            <article class="letter-card mb-4 sm:mb-5 break-inside-avoid rounded-2xl border border-white/[0.09] bg-[rgba(10,14,26,0.74)] p-5 sm:p-6 shadow-[0_18px_46px_-24px_rgba(2,4,12,0.88),inset_0_1px_0_rgba(255,255,255,0.07)] backdrop-blur-xl transition-all duration-200 hover:-translate-y-0.5 hover:border-white/[0.17] hover:bg-[rgba(14,19,34,0.82)]">
+              <p class="whitespace-pre-wrap break-words text-[15px] leading-[1.68] text-slate-100/92">
+                {letter.message}
+              </p>
+
+              <footer class="mt-5 flex items-center justify-between gap-3 border-t border-white/[0.06] pt-3.5">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span
+                    aria-hidden="true"
+                    class:list={[
+                      "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold",
+                      isAnonymous
+                        ? "border-white/[0.1] bg-white/[0.05] text-slate-400"
+                        : "border-[#5e9fff]/30 bg-gradient-to-br from-[#5e9fff]/20 to-[#c792ea]/20 text-[#b4d2ff]",
+                    ]}
+                  >
+                    {initial}
+                  </span>
+                  <span
+                    class:list={[
+                      "truncate text-[13px] font-medium",
+                      isAnonymous ? "text-slate-400" : "text-slate-200",
+                    ]}
+                  >
+                    {displayName}
                   </span>
                 </div>
 
-                <div class="relative pl-5 pr-3 leading-relaxed letter-message-wrap">
-                  <div class="absolute left-0 top-0 text-3xl text-secondary-accent/45 font-serif leading-none">&ldquo;</div>
-                  <p class="italic break-words letter-message">{letter.message}</p>
-                  <div class="absolute right-0 -bottom-2 text-3xl text-secondary-accent/45 font-serif leading-none">&rdquo;</div>
-                </div>
-              </div>
+                <time class="shrink-0 text-[11px] font-medium tracking-wide text-slate-400/80 tabular-nums">
+                  {formattedDate}
+                </time>
+              </footer>
             </article>
-          ))}
-
-          {visitorLetters.length === 0 && (
-            <div data-scroll data-scroll-delay="0.08" data-scroll-duration="0.22s" data-scroll-offset="10" class="opacity-0 text-center p-12 rounded-2xl border border-dashed border-base-300 bg-base-200/40">
-              <div class="text-5xl mb-4">📭</div>
-              <p class="text-lg text-base-content/70">No letters yet</p>
-              <a
-                href="/write-letter"
-                class="mt-4 inline-block px-6 py-2.5 bg-primary-accent text-white rounded-lg hover:bg-primary-accent/90 transition"
-              >
-                Send the first one
-              </a>
-            </div>
-          )}
-        </div>
-      )}
-    </div>
+          );
+        })}
+      </div>
+    )}
   </section>
 </BaseLayout>
 
 <style>
-  .letters-page {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-  }
-
-  .letters-glow {
-    position: absolute;
-    width: 24rem;
-    height: 24rem;
-    border-radius: 9999px;
-    filter: blur(72px);
-    opacity: 0.22;
-    z-index: -1;
-  }
-
-  .letters-glow-one {
-    top: -9rem;
-    left: -10rem;
-    background: linear-gradient(120deg, hsl(var(--p) / 0.7), hsl(var(--s) / 0.4));
-  }
-
-  .letters-glow-two {
-    right: -10rem;
-    bottom: -11rem;
-    background: linear-gradient(120deg, hsl(var(--s) / 0.55), hsl(var(--a) / 0.35));
-  }
-
-  .letters-hero {
-    background:
-      radial-gradient(circle at 14% 22%, hsl(var(--p) / 0.2), transparent 40%),
-      radial-gradient(circle at 84% 16%, hsl(var(--s) / 0.2), transparent 40%),
-      linear-gradient(160deg, hsl(var(--b1) / 0.72), hsl(var(--b1) / 0.52));
-    border: 1px solid hsl(var(--b3) / 0.3);
-    box-shadow:
-      0 20px 44px -34px hsl(var(--s) / 0.55),
-      inset 0 1px 0 hsl(var(--b1) / 0.5);
-    backdrop-filter: blur(4px);
-  }
-
-  .letters-intro {
-    color: hsl(var(--bc) / 0.94);
-    font-size: clamp(1rem, 1.35vw, 1.2rem);
-    line-height: 1.6;
-    text-shadow: 0 1px 12px hsl(var(--b1) / 0.7);
-  }
-
-  .write-letter-container {
-    position: relative;
-    z-index: 5;
-  }
-
-  .write-letter-aura {
-    position: absolute;
-    top: 40%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: 280px;
-    height: 70px;
-    background: radial-gradient(
-      ellipse at center,
-      rgba(94, 159, 255, 0.5) 0%,
-      rgba(168, 85, 247, 0.35) 45%,
-      transparent 75%
-    );
-    filter: blur(22px);
-    border-radius: 9999px;
-    pointer-events: none;
-    z-index: 0;
-    animation: auraPulse 4s ease-in-out infinite alternate;
-  }
-
-  @keyframes auraPulse {
-    0% {
-      opacity: 0.5;
-      transform: translate(-50%, -50%) scale(0.95);
-    }
-    100% {
-      opacity: 0.95;
-      transform: translate(-50%, -50%) scale(1.1);
-    }
-  }
-
-  .write-letter-btn {
-    position: relative;
-    z-index: 1;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.75rem;
-    padding: 0.9rem 2.2rem;
-    border-radius: 9999px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    font-size: 0.95rem;
-    font-weight: 800;
-    color: #ffffff !important;
-    text-decoration: none;
-    overflow: hidden;
-    background: linear-gradient(
-      135deg,
-      #3b82f6 0%,
-      #6366f1 35%,
-      #8b5cf6 70%,
-      #c084fc 100%
-    );
-    border: 1px solid rgba(255, 255, 255, 0.4);
-    box-shadow:
-      0 0 24px -2px rgba(99, 102, 241, 0.55),
-      0 10px 28px -6px rgba(139, 92, 246, 0.45),
-      inset 0 1px 1px 0 rgba(255, 255, 255, 0.5),
-      inset 0 -2px 4px 0 rgba(0, 0, 0, 0.25);
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
-    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-    cursor: pointer;
-  }
-
-  .write-letter-btn:hover {
-    transform: translateY(-2.5px) scale(1.02);
-    border-color: rgba(255, 255, 255, 0.7);
-    box-shadow:
-      0 0 36px 4px rgba(99, 102, 241, 0.75),
-      0 14px 36px -4px rgba(192, 132, 252, 0.65),
-      inset 0 1px 2px 0 rgba(255, 255, 255, 0.75),
-      inset 0 -2px 4px 0 rgba(0, 0, 0, 0.2);
-  }
-
-  .write-letter-btn:active {
-    transform: translateY(0.5px) scale(0.98);
-    box-shadow:
-      0 0 18px 0 rgba(99, 102, 241, 0.5),
-      0 6px 16px -2px rgba(139, 92, 246, 0.4);
-  }
-
-  .write-letter-shimmer {
-    position: absolute;
-    top: 0;
-    left: -100%;
-    width: 60%;
-    height: 100%;
-    background: linear-gradient(
-      90deg,
-      transparent 0%,
-      rgba(255, 255, 255, 0.35) 50%,
-      transparent 100%
-    );
-    transform: skewX(-20deg);
-    pointer-events: none;
-    animation: shimmerSweep 4s ease-in-out infinite;
-  }
-
-  @keyframes shimmerSweep {
-    0%, 25% {
-      left: -100%;
-    }
-    55%, 100% {
-      left: 170%;
-    }
-  }
-
-  .write-letter-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    color: #ffffff;
-  }
-
-  .write-letter-icon-feather {
-    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
-  }
-
-  .write-letter-icon-arrow {
-    background: rgba(255, 255, 255, 0.22);
-    padding: 0.25rem;
-    border-radius: 9999px;
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
-  }
-
-  .write-letter-text {
-    position: relative;
-    z-index: 1;
-  }
-
-  .write-letter-microcopy {
-    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
-    letter-spacing: 0.02em;
-  }
-
-  .letter-shell {
-    position: relative;
-  }
-
-  .letter-shell::before {
-    content: "";
-    position: absolute;
-    inset: 0.6rem 1.1rem;
-    border-radius: 9999px;
-    background: radial-gradient(circle, hsl(var(--s) / 0.2), transparent 68%);
-    filter: blur(22px);
-    opacity: 0.5;
-    z-index: -1;
-  }
-
-  .letter-card {
-    position: relative;
-    overflow: hidden;
-    background:
-      radial-gradient(circle at 85% 18%, hsl(var(--p) / 0.15), transparent 38%),
-      radial-gradient(circle at 12% 78%, hsl(var(--s) / 0.12), transparent 42%),
-      linear-gradient(165deg, hsl(var(--b2) / 0.98), hsl(var(--b1) / 0.96)),
-      repeating-linear-gradient(
-        180deg,
-        transparent,
-        transparent 26px,
-        hsl(var(--s) / 0.08) 27px,
-        transparent 28px
-      );
-    border: 1px solid rgba(180, 194, 214, 0.08);
-    outline: 1px solid rgba(180, 194, 214, 0.28);
-    outline-offset: -1px;
-    box-shadow:
-      0 16px 42px -32px rgba(15, 23, 42, 0.72),
-      inset 0 0 0 1px rgba(180, 194, 214, 0.06),
-      inset 0 1px 0 rgba(255, 255, 255, 0.04);
-    transition: transform 0.2s ease, box-shadow 0.2s ease, outline-color 0.2s ease;
-    animation: letter-card-outline 7.2s ease-in-out infinite;
-  }
-
-  .letter-card::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    opacity: 1;
-  }
-
-  .letter-card::after {
-    content: "";
-    position: absolute;
-    inset: 1px;
-    border-radius: calc(1rem - 1px);
-    border: 1px solid rgba(180, 194, 214, 0.16);
-    pointer-events: none;
-    opacity: 0.78;
-  }
-
-  @keyframes letter-card-outline {
-    0%,
-    100% {
-      outline-color: rgba(180, 194, 214, 0.28);
-      box-shadow:
-        0 16px 42px -32px rgba(15, 23, 42, 0.72),
-        inset 0 0 0 1px rgba(180, 194, 214, 0.06),
-        inset 0 1px 0 rgba(255, 255, 255, 0.04);
-    }
-
-    50% {
-      outline-color: rgba(180, 194, 214, 0.42);
-      box-shadow:
-        0 16px 44px -32px rgba(15, 23, 42, 0.78),
-        inset 0 0 0 1px rgba(180, 194, 214, 0.12),
-        inset 0 1px 0 rgba(255, 255, 255, 0.05);
-    }
-  }
-
-  .letter-date {
-    color: hsl(var(--bc) / 0.94);
-    font-weight: 600;
-    text-shadow: 0 1px 10px hsl(var(--b1) / 0.72);
-  }
-
-  .letter-name {
-    color: hsl(var(--p) / 0.98);
-    text-shadow: 0 1px 10px hsl(var(--b1) / 0.62);
-  }
-
-  .visitor-meta {
-    text-shadow: 0 1px 8px hsl(var(--b1) / 0.62);
-  }
-
-  .letter-message-wrap {
-    color: hsl(var(--bc) / 0.98);
-    margin-top: 0.25rem;
-    padding-top: 0.4rem;
-    padding-bottom: 0.2rem;
-  }
-
-  .letter-message {
-    font-size: clamp(1rem, 1.25vw, 1.16rem);
-    line-height: 1.62;
-    text-shadow: 0 1px 12px hsl(var(--b1) / 0.75);
-  }
-
-  .letter-card:hover {
-    animation: none;
-    transform: translateY(-2px);
-    outline-color: rgba(180, 194, 214, 0.5);
-    box-shadow:
-      0 18px 48px -28px rgba(15, 23, 42, 0.82),
-      inset 0 0 0 1px rgba(180, 194, 214, 0.14),
-      inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  }
-
-  .letter-card:hover::before {
-    opacity: 1;
-  }
-
-  .letter-card:hover::after {
-    border-color: rgba(180, 194, 214, 0.24);
-    opacity: 1;
-  }
-
-  [data-scroll] {
-    opacity: 0;
-    transform: translateY(20px);
-    transition: opacity 0.24s ease, transform 0.24s ease;
-  }
-
-  @media (max-width: 640px) {
-    .letters-glow {
-      width: 16rem;
-      height: 16rem;
-      filter: blur(54px);
-    }
-  }
-
   @media (prefers-reduced-motion: reduce) {
-    .letter-card,
-    [data-scroll] {
-      transition: none !important;
-    }
-
     .letter-card {
-      animation: none !important;
+      transition: none !important;
+      transform: none !important;
     }
   }
 </style>

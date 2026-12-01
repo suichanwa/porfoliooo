@@ -4,5 +4,7 @@
   const bootAnalytics = () => {
     void initializeFirebaseAnalytics();
   };
+
+  bootAnalytics();
   document.addEventListener("astro:page-load", bootAnalytics);
 </script>

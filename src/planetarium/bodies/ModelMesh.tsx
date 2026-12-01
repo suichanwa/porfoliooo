@@ -135,6 +135,7 @@ export default function ModelMesh({
   const beaconRef = useRef<Mesh>(null);
   const glintPointsRef = useRef<Points>(null);
   const worldPosRef = useRef(new Vector3());
+  const prevDistSqRef = useRef<number | null>(null);
   const isNearRef = useRef(false);
 
   const [shouldLoad, setShouldLoad] = useState(isSelected);
@@ -331,9 +332,13 @@ export default function ModelMesh({
 
     root.getWorldPosition(worldPosRef.current);
     const distSq = camera.position.distanceToSquared(worldPosRef.current);
+    const prevDistSq = prevDistSqRef.current;
+    prevDistSqRef.current = distSq;
     const dist = Math.sqrt(distSq);
 
-    if (!shouldLoad && distSq < LOAD_DISTANCE_SQ) {
+    // Only proximity-load the heavy GLB when actively approaching Voyager (never on fast zoom-out)
+    const isApproaching = prevDistSq !== null && distSq < prevDistSq - 0.05;
+    if (!shouldLoad && isApproaching && distSq < LOAD_DISTANCE_SQ) {
       setShouldLoad(true);
     }
 
