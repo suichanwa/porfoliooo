@@ -14,13 +14,14 @@ interface Project {
   description: string;
   technologies: string[];
   githubUrl: string;
-  externalType?: "live" | "curseforge";
+  externalType?: "live" | "curseforge" | "launch";
   externalUrl?: string;
 }
 
 const EXTERNAL_LABELS: Record<string, string> = {
   live: "Live",
   curseforge: "CurseForge",
+  launch: "Launch",
 };
 
 interface Props {
@@ -93,7 +94,7 @@ const linePoints = nodes.map((n) => `${n.x},${n.y}`).join(" ");
           <button
             type="button"
             class="pstar-btn"
-            style={`left:${n.x}%; top:${n.y}%; --size:${n.size}px; --box:${n.size + 26}px; --delay:${300 + i * 170}ms`}
+            style={`left:${n.x}%; top:${n.y}%; --size:${n.size}px; --box:${n.size + 26}px; --delay:${120 + i * 110}ms`}
             data-star
             data-x={n.x}
             data-y={n.y}
@@ -148,10 +149,6 @@ const linePoints = nodes.map((n) => `${n.x},${n.y}`).join(" ");
       </div>
     </div>
 
-    <div class="fp-legend">
-      <span>click a star for its description</span>
-    </div>
-
     <!-- ── Mobile: a magnitude ladder ─────────────────────────────────── -->
     <div class="pladder">
       {ladder.map((n) => (
@@ -190,7 +187,12 @@ const linePoints = nodes.map((n) => `${n.x},${n.y}`).join(" ");
                 GitHub
               </a>
               {n.externalUrl && (
-                <a class="plog-link plog-link--ext" href={n.externalUrl} target="_blank" rel="noopener noreferrer">
+                <a
+                  class="plog-link plog-link--ext"
+                  href={n.externalUrl}
+                  target={n.externalUrl.startsWith("/") ? undefined : "_blank"}
+                  rel={n.externalUrl.startsWith("/") ? undefined : "noopener noreferrer"}
+                >
                   {EXTERNAL_LABELS[n.externalType ?? "live"]}
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M7 17 17 7m0 0h-7m7 0v7"></path>
@@ -207,8 +209,11 @@ const linePoints = nodes.map((n) => `${n.x},${n.y}`).join(" ");
 
 <script>
   function initProjectConstellation() {
+    const section = document.getElementById("projects");
     const chart = document.querySelector<HTMLElement>("[data-chart]");
-    if (!chart) return;
+    if (!section || !chart) return;
+    if (section.dataset.projectsBound === "true") return;
+    section.dataset.projectsBound = "true";
 
     const field = chart.querySelector<HTMLElement>("[data-field]");
     const log = chart.querySelector<HTMLElement>("[data-log]");
@@ -216,20 +221,51 @@ const linePoints = nodes.map((n) => `${n.x},${n.y}`).join(" ");
     const stars = Array.from(chart.querySelectorAll<HTMLElement>("[data-star]"));
     if (!field || !log || !tether) return;
 
-    // Draw the connecting line in once.
+    // Prepare the constellation polyline so it traces cleanly once scrolled into view.
     const line = chart.querySelector<SVGPolylineElement>(".plines polyline");
-    if (line) {
+    let lineReady = false;
+    const prepLine = () => {
+      if (!line || lineReady) return;
       try {
         const len = line.getTotalLength();
-        line.style.strokeDasharray = `${len}`;
-        line.style.strokeDashoffset = `${len}`;
+        if (len > 0) {
+          line.style.strokeDasharray = `${len}`;
+          line.style.strokeDashoffset = `${len}`;
+          lineReady = true;
+        }
+      } catch {
+        // Ignored when non-rendered on mobile
+      }
+    };
+    prepLine();
+
+    const triggerSectionReveal = () => {
+      if (section.dataset.revealed === "true") return;
+      prepLine();
+      section.dataset.revealed = "true";
+      if (line && lineReady) {
         requestAnimationFrame(() => {
-          line.style.transition = "stroke-dashoffset 2s ease .2s";
+          line.style.transition =
+            "stroke-dashoffset 1.65s cubic-bezier(0.22, 1, 0.36, 1) 0.12s";
           line.style.strokeDashoffset = "0";
         });
-      } catch {
-        // Ignored if non-rendered (e.g. mobile view where .pconstellation is display: none)
       }
+    };
+
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReducedMotion || typeof IntersectionObserver === "undefined") {
+      triggerSectionReveal();
+    } else {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            triggerSectionReveal();
+            observer.disconnect();
+          }
+        },
+        { threshold: 0.16, rootMargin: "0px 0px -40px 0px" },
+      );
+      observer.observe(section);
     }
 
     // Parallax on the whole group, scoped to the section so it only responds
@@ -304,6 +340,13 @@ const linePoints = nodes.map((n) => `${n.x},${n.y}`).join(" ");
       if (ext) {
         if (d.extUrl) {
           ext.href = d.extUrl;
+          if (d.extUrl.startsWith("/")) {
+            ext.removeAttribute("target");
+            ext.removeAttribute("rel");
+          } else {
+            ext.target = "_blank";
+            ext.rel = "noopener noreferrer";
+          }
           setText("[data-log-ext-label]", d.extLabel ?? "");
           ext.hidden = false;
         } else {
@@ -329,7 +372,8 @@ const linePoints = nodes.map((n) => `${n.x},${n.y}`).join(" ");
       const logH = log.offsetHeight;
       const gap = size / 2 + 26;
       const toRight = sx < fieldRect.width * 0.52;
-      const lx = toRight ? sx + gap : sx - gap - logW;
+      const rawLx = toRight ? sx + gap : sx - gap - logW;
+      const lx = Math.max(8, Math.min(rawLx, fieldRect.width - logW - 8));
       const ly = Math.max(4, Math.min(sy - 78, fieldRect.height - logH - 4));
 
       log.style.left = `${lx}px`;
@@ -410,6 +454,16 @@ const linePoints = nodes.map((n) => `${n.x},${n.y}`).join(" ");
     text-align: center;
     margin-bottom: 1.25rem;
     color: var(--fp-text);
+    opacity: 0;
+    transform: translateY(22px);
+    transition:
+      opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .featured-projects[data-revealed="true"] .fp-header {
+    opacity: 1;
+    transform: translateY(0);
   }
 
   .fp-title {
@@ -451,8 +505,8 @@ const linePoints = nodes.map((n) => `${n.x},${n.y}`).join(" ");
 
   .plines polyline {
     fill: none;
-    stroke: rgba(255, 255, 255, 0.14);
-    stroke-width: 0.12;
+    stroke: rgba(155, 196, 255, 0.24);
+    stroke-width: 0.14;
     vector-effect: non-scaling-stroke;
   }
 
@@ -460,7 +514,7 @@ const linePoints = nodes.map((n) => `${n.x},${n.y}`).join(" ");
     position: absolute;
     width: var(--box);
     height: var(--box);
-    transform: translate(-50%, -50%);
+    transform: translate(-50%, -50%) scale(0.72);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -470,13 +524,21 @@ const linePoints = nodes.map((n) => `${n.x},${n.y}`).join(" ");
     margin: 0;
     cursor: pointer;
     opacity: 0;
-    animation: pnodeIn 1.1s ease var(--delay) forwards;
     transition: opacity 0.4s ease;
   }
 
+  .featured-projects[data-revealed="true"] .pstar-btn {
+    animation: pnodeIn 0.85s cubic-bezier(0.16, 1, 0.3, 1) var(--delay) forwards;
+  }
+
   @keyframes pnodeIn {
+    from {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.72);
+    }
     to {
       opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
     }
   }
 
@@ -603,28 +665,31 @@ const linePoints = nodes.map((n) => `${n.x},${n.y}`).join(" ");
 
   .plog {
     position: absolute;
-    width: 300px;
+    width: 308px;
     box-sizing: border-box;
-    padding: 19px 20px 21px;
-    border-radius: 14px;
-    background: linear-gradient(165deg, rgba(11, 15, 27, 0.8), rgba(7, 9, 19, 0.74));
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(180, 194, 214, 0.12);
+    padding: 20px 22px 22px;
+    border-radius: 18px;
+    background:
+      radial-gradient(circle at 12% 0%, rgba(94, 159, 255, 0.16), transparent 55%),
+      radial-gradient(circle at 92% 100%, rgba(199, 146, 234, 0.13), transparent 55%),
+      linear-gradient(165deg, rgba(12, 17, 32, 0.9), rgba(7, 10, 21, 0.86));
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(155, 196, 255, 0.18);
     box-shadow:
-      inset 1px 0 0 rgba(var(--fp-star), 0.3),
-      inset 0 1px 0 rgba(255, 255, 255, 0.045),
-      0 22px 54px rgba(2, 4, 10, 0.55);
+      inset 1px 0 0 rgba(94, 159, 255, 0.35),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 24px 60px -12px rgba(2, 4, 12, 0.78);
     z-index: 6;
-    animation: plogIn 0.34s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+    animation: plogIn 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
   /* The accent hairline marks the edge the tether arrives at. */
   .plog[data-side="left"] {
     box-shadow:
-      inset -1px 0 0 rgba(var(--fp-star), 0.3),
-      inset 0 1px 0 rgba(255, 255, 255, 0.045),
-      0 22px 54px rgba(2, 4, 10, 0.55);
+      inset -1px 0 0 rgba(94, 159, 255, 0.35),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 24px 60px -12px rgba(2, 4, 12, 0.78);
   }
 
   @keyframes plogIn {
@@ -763,19 +828,6 @@ const linePoints = nodes.map((n) => `${n.x},${n.y}`).join(" ");
     width: 12px;
     height: 12px;
     opacity: 1;
-  }
-
-  /* ── Legend ─────────────────────────────────────────────────────────── */
-  .fp-legend {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    margin-top: 0.75rem;
-    font-size: 0.66rem;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: rgba(var(--fp-star), 0.42);
   }
 
   /* ── Mobile magnitude ladder ────────────────────────────────────────── */
@@ -933,8 +985,7 @@ const linePoints = nodes.map((n) => `${n.x},${n.y}`).join(" ");
 
   /* The 2D chart needs width; below this, use the ladder instead. */
   @media (max-width: 900px) {
-    .pconstellation,
-    .fp-legend {
+    .pconstellation {
       display: none;
     }
 
@@ -954,11 +1005,22 @@ const linePoints = nodes.map((n) => `${n.x},${n.y}`).join(" ");
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .fp-header,
+    .pstar-btn {
+      opacity: 1 !important;
+      transform: none !important;
+    }
+
+    .pstar-btn {
+      transform: translate(-50%, -50%) !important;
+    }
+
     .pstar-btn,
     .pstar,
     .plog,
     .ptether,
-    .pfield {
+    .pfield,
+    .fp-header {
       animation-duration: 0.01ms !important;
       transition-duration: 0.01ms !important;
     }
