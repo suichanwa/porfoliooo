@@ -16,8 +16,6 @@ interface StarryControlPanelProps {
   onUpdateConfig: (
     patch: Partial<ObservatoryConfig> | ((prev: ObservatoryConfig) => ObservatoryConfig)
   ) => void;
-  hideGUI: boolean;
-  onToggleHideGUI: () => void;
 }
 
 export default function StarryControlPanel({

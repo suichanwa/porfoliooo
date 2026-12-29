@@ -1,13 +1,11 @@
 import { useState, useEffect } from "react";
 
 interface StarryControlButtonProps {
-  hideGUI: boolean;
   isPanelOpen: boolean;
   onClick: () => void;
 }
 
 export default function StarryControlButton({
-  hideGUI,
   isPanelOpen,
   onClick
 }: StarryControlButtonProps) {
@@ -31,11 +29,9 @@ export default function StarryControlButton({
       aria-expanded={isPanelOpen}
       aria-label={isPanelOpen ? "Close Observatory controls" : "Open Observatory controls"}
       className={`starry-control-btn fixed top-20 right-4 z-40 w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 outline-none focus:outline-none ${
-        hideGUI
-          ? "bg-transparent text-white/30 hover:text-white/60 border border-transparent"
-          : isPanelOpen
-            ? "bg-white/[0.08] hover:bg-white/[0.12] text-white border border-white/20 active:scale-95"
-            : "bg-white/[0.03] hover:bg-white/[0.07] text-slate-300 hover:text-white border border-white/10 active:scale-95"
+        isPanelOpen
+          ? "bg-white/[0.08] hover:bg-white/[0.12] text-white border border-white/20 active:scale-95"
+          : "bg-white/[0.03] hover:bg-white/[0.07] text-slate-300 hover:text-white border border-white/10 active:scale-95"
       }`}
       style={{
         pointerEvents: isNavOpen ? "none" : "auto",

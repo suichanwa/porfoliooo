@@ -11,7 +11,6 @@ import saturnRingAlpha from "../../assets/planetarium/2k_saturn_ring_alpha.png";
 import uranusTexture from "../../assets/planetarium/2k_uranus.webp";
 import neptuneTexture from "../../assets/planetarium/2k_neptune.webp";
 import ceresTexture from "../../assets/planetarium/2k_ceres_fictional.webp";
-import starfieldTexture from "../../assets/planetarium/2k_stars.webp";
 import milkyWayTexture from "../../assets/planetarium/2k_milky_way.webp";
 import plutoTexture from "../../assets/planetarium/Pluto-SolarSystemScope.webp";
 import earthTexture from "../../assets/planetarium/2k_earth_daymap.webp";
@@ -100,5 +99,4 @@ export const PLANET_NORMAL_TEXTURES: Partial<Record<BodyId, string | null>> = {
 
 export const VENUS_ATMOSPHERE_TEXTURE = toUrl(venusAtmosphereTexture);
 export const SATURN_RING_ALPHA_TEXTURE = toUrl(saturnRingAlpha);
-export const STARFIELD_TEXTURE = toUrl(starfieldTexture);
 export const MILKY_WAY_TEXTURE = toUrl(milkyWayTexture);

@@ -1075,7 +1075,6 @@ import Scroll from "../components/Scroll.astro";
                     const finalYear = extractedMetadata?.year || year;
 
                     // Upload PDF file
-                    console.log("Uploading PDF...");
                     const pdfUrl = await uploadFile(
                         pdfFile,
                         `pdfs/${finalTitle.replace(/[^a-zA-Z0-9]/g, "_")}.pdf`,
@@ -1084,7 +1083,6 @@ import Scroll from "../components/Scroll.astro";
                     // Upload cover image or generate placeholder
                     let coverImage = "";
                     if (coverFile && coverFile.size > 0) {
-                        console.log("Uploading cover image...");
                         coverImage = await uploadFile(
                             coverFile,
                             `covers/${finalTitle.replace(/[^a-zA-Z0-9]/g, "_")}.jpg`,
@@ -1095,8 +1093,7 @@ import Scroll from "../components/Scroll.astro";
                     }
 
                     // Add book to Firestore
-                    console.log("Adding book to Firestore...");
-                    const bookId = await addBook({
+                    await addBook({
                         title: finalTitle,
                         author: finalAuthor,
                         coverImage,
@@ -1110,8 +1107,6 @@ import Scroll from "../components/Scroll.astro";
                         dateRead,
                         tags,
                     });
-
-                    console.log("Book added successfully with ID:", bookId);
 
                     // Show success message
                     form.classList.add("hidden");

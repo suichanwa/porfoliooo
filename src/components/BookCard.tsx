@@ -79,8 +79,7 @@ export default function BookCard({ book }: BookCardProps) {
         // Save to localStorage for future use
         localStorage.setItem(`pdf_cover_${book.id}`, coverDataUrl);
       }
-    } catch (error) {
-      console.log('Could not generate PDF cover:', error);
+    } catch {
       setPdfCoverGenerated(false);
     }
   };

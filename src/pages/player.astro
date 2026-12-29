@@ -8,7 +8,7 @@ const featuredTrack = {
   mood: "Late-night focus session",
   accent: "Indigo Pulse",
   source: "/song/BGM.mp3",
-  cover: "/images/background.jpg"
+  cover: "/images/pfp.jpg"
 };
 
 const moodNotes = [
@@ -147,7 +147,7 @@ const moodNotes = [
                 <button
                   type="button"
                   class="queue-item is-active"
-                  data-track='{"title":"Midnight Orbit","artist":"Suiseika FM","source":"/song/BGM.mp3","cover":"/images/background.jpg","duration":"04:12"}'
+                  data-track='{"title":"Midnight Orbit","artist":"Suiseika FM","source":"/song/BGM.mp3","cover":"/images/pfp.jpg","duration":"04:12"}'
                 >
                   <span class="queue-item__index">01</span>
                   <span class="queue-item__meta">
@@ -251,7 +251,7 @@ const moodNotes = [
         title.textContent = track.title ?? "Untitled";
         artist.textContent = track.artist ?? "Unknown artist";
         duration.textContent = track.duration ?? "--:--";
-        cover.src = track.cover ?? "/images/background.jpg";
+        cover.src = track.cover ?? "/images/pfp.jpg";
         cover.alt = `Artwork for ${track.title ?? "selected track"}`;
         currentTime.textContent = "0:00";
         progressFill.style.width = "0%";

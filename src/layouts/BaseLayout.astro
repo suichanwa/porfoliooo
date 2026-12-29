@@ -11,8 +11,6 @@ interface Props {
   image?: string;
   ogImage?: string;
   useVoidBackground?: boolean;
-  enableNeptuneTransition?: boolean;
-  neptuneSectionId?: string;
 }
 
 const {
@@ -21,8 +19,6 @@ const {
   image,
   ogImage,
   useVoidBackground = false,
-  enableNeptuneTransition = false,
-  neptuneSectionId = 'neptune-widget'
 } = Astro.props;
 
 const siteBase = Astro.site ? Astro.site.href : "https://porfoliooo.web.app/";
@@ -68,7 +64,7 @@ const ogImageURL = new URL(resolvedOgImage, canonicalURL);
     <!-- Only render StarryBackground if NOT using void background -->
     {!useVoidBackground && (
       <div transition:persist="starry-background-layer">
-        <StarryBackground client:idle enableNeptuneTransition={enableNeptuneTransition} neptuneSectionId={neptuneSectionId} />
+        <StarryBackground client:idle />
       </div>
     )}
     

@@ -8,24 +8,16 @@ import {
 } from "./types/starry";
 import useDeviceInfo from "../../hooks/useDeviceInfo";
 import useIsClient from "../../hooks/useIsClient";
-import useNeptuneBackground from "../../hooks/useNeptuneBackground";
-import useNeptuneTransition from "../../hooks/useNeptuneTransition";
 import useScrollParallax from "../../hooks/useScrollParallax";
 
-interface StarryBackgroundProps {
-  onHideGUI?: (hidden: boolean) => void;
-  enableNeptuneTransition?: boolean;
-  neptuneSectionId?: string;
-}
+const DEFAULT_BACKGROUND = `radial-gradient(ellipse 70% 90% at 50% 50%,
+  rgba(8, 10, 20, 0.3) 0%,
+  rgba(4, 5, 12, 0.6) 50%,
+  rgba(0, 0, 0, 0.9) 100%)`;
 
-export default function StarryBackground({
-  onHideGUI,
-  enableNeptuneTransition = false,
-  neptuneSectionId = "neptune-widget"
-}: StarryBackgroundProps) {
+export default function StarryBackground() {
   const [config, setConfig] = useState<ObservatoryConfig>(DEFAULT_OBSERVATORY_CONFIG);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
-  const [hideGUI, setHideGUI] = useState(false);
   const [isHomePage, setIsHomePage] = useState(() => {
     if (typeof window === "undefined") return true;
     const path = window.location.pathname.replace(/\/$/, "") || "/";
@@ -34,18 +26,12 @@ export default function StarryBackground({
 
   const isClient = useIsClient();
   const deviceInfo = useDeviceInfo(isClient);
-  const neptuneTransitionProgress = useNeptuneTransition({
-    enabled: enableNeptuneTransition,
-    sectionId: neptuneSectionId,
-    isClient
-  });
   const canvasParallaxOffset = useScrollParallax({
     isClient,
     disabled: deviceInfo.prefersReducedMotion,
     strength: deviceInfo.isMobile ? 0.045 : 0.07,
     maxOffset: deviceInfo.isMobile ? 18 : 32
   });
-  const dynamicBackground = useNeptuneBackground(neptuneTransitionProgress);
 
   // Safe SSR hydration from localStorage
   useEffect(() => {
@@ -109,13 +95,6 @@ export default function StarryBackground({
     };
   }, []);
 
-  const handleHideGUI = useCallback(() => {
-    const newHideState = !hideGUI;
-    setHideGUI(newHideState);
-    if (newHideState) setIsPanelOpen(false);
-    onHideGUI?.(newHideState);
-  }, [hideGUI, onHideGUI]);
-
   if (!isClient) return null;
 
   return (
@@ -123,7 +102,6 @@ export default function StarryBackground({
       {isHomePage && (
         <>
           <StarryControlButton
-            hideGUI={hideGUI}
             isPanelOpen={isPanelOpen}
             onClick={() => setIsPanelOpen(!isPanelOpen)}
           />
@@ -133,8 +111,6 @@ export default function StarryBackground({
             onClose={() => setIsPanelOpen(false)}
             config={config}
             onUpdateConfig={updateConfig}
-            hideGUI={hideGUI}
-            onToggleHideGUI={handleHideGUI}
           />
         </>
       )}
@@ -149,7 +125,7 @@ export default function StarryBackground({
           zIndex: 0,
           pointerEvents: "none",
           overflow: "hidden",
-          background: dynamicBackground,
+          background: DEFAULT_BACKGROUND,
           transition: "background 0.3s ease-out"
         }}
       >
